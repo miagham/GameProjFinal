@@ -32,8 +32,7 @@ namespace Bloom
         {
             spriteBatch = new SpriteBatch(GraphicsDevice);
 
-            texture = new Texture2D(GraphicsDevice, 1, 1);
-            texture.SetData(new[] { Color.White });
+            texture = Game.Content.Load<Texture2D>("Bunny");
 
             base.LoadContent();
         }
@@ -79,9 +78,13 @@ namespace Bloom
 
         public override void Draw(GameTime gameTime)
         {
-            spriteBatch.Begin();
+            spriteBatch.Begin(
+                samplerState: SamplerState.PointClamp);
 
-            spriteBatch.Draw(texture, Bounds, Color.White);
+            spriteBatch.Draw(
+                texture,
+                Bounds,
+                Color.White);
 
             spriteBatch.End();
 

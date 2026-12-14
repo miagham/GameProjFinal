@@ -1,41 +1,93 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System.Collections.Generic;
 
 namespace Bloom
 {
     public class EnemyManager : DrawableGameComponent
     {
         private SpriteBatch spriteBatch;
-        private Texture2D texture;
-        private Player player;
+        private Texture2D beeTexture;
+        private Texture2D waspTexture;
+        private Texture2D beetleTexture;
 
-        private Vector2 bee1;
-        private Vector2 bee2;
+        private readonly Player player;
+        private readonly FlowerManager flowerManager;
+        private readonly LevelManager levelManager;
 
-        private float speed1;
-        private float speed2;
+        private readonly List<Enemy> enemies =
+            new List<Enemy>();
 
-        private const int Size = 40;
         private float invincibilityTimer;
 
         public int Lives { get; private set; }
 
-        public EnemyManager(Game game, Player player) : base(game)
+        public bool IsInvincible =>
+            invincibilityTimer > 0 || flowerManager.HasShield;
+
+        public EnemyManager(
+            Game game,
+            Player player,
+            FlowerManager flowerManager,
+            LevelManager levelManager) : base(game)
         {
             this.player = player;
+            this.flowerManager = flowerManager;
+            this.levelManager = levelManager;
+
             Reset();
         }
 
         public void Reset()
         {
-            bee1 = new Vector2(150, 250);
-            bee2 = new Vector2(1000, 450);
-
-            speed1 = 180f;
-            speed2 = -220f;
-
             Lives = 3;
+            LoadLevel();
+        }
+
+        public void LoadLevel()
+        {
+            enemies.Clear();
             invincibilityTimer = 0f;
+
+            // Bees patrol horizontally
+            for (int i = 0; i < levelManager.BeeCount; i++)
+            {
+                enemies.Add(new Enemy(
+                    new Vector2(150 + i * 800, 250 + i * 200),
+                    EnemyType.Bee,
+                    new BeeMovement(i % 2 == 0 ? 180f : -220f)));
+            }
+
+            // Wasps chase the player
+            for (int i = 0; i < levelManager.WaspCount; i++)
+            {
+                enemies.Add(new Enemy(
+                    new Vector2(100, 120 + i * 100),
+                    EnemyType.Wasp,
+                    new WaspMovement(110f)));
+            }
+
+            // Beetles bounce diagonally
+            for (int i = 0; i < levelManager.BeetleCount; i++)
+            {
+                enemies.Add(new Enemy(
+                    new Vector2(900, 150 + i * 100),
+                    EnemyType.Beetle,
+                    new BeetleMovement(200f)));
+            }
+        }
+
+        protected override void LoadContent()
+        {
+            spriteBatch = new SpriteBatch(GraphicsDevice);
+
+            beeTexture = Game.Content.Load<Texture2D>("Bee");
+
+            waspTexture = Game.Content.Load<Texture2D>("Wasp");
+
+            beetleTexture = Game.Content.Load<Texture2D>("Beetle");
+
+            base.LoadContent();
         }
 
         public override void Update(GameTime gameTime)
@@ -44,21 +96,27 @@ namespace Bloom
                 (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             if (invincibilityTimer > 0)
-                invincibilityTimer -= deltaTime;
-
-            MoveBee(ref bee1, ref speed1, deltaTime);
-            MoveBee(ref bee2, ref speed2, deltaTime);
-
-            Rectangle bounds1 = new Rectangle(
-                (int)bee1.X, (int)bee1.Y, Size, Size);
-
-            Rectangle bounds2 = new Rectangle(
-                (int)bee2.X, (int)bee2.Y, Size, Size);
-
-            if (invincibilityTimer <= 0 && Lives > 0)
             {
-                if (player.Bounds.Intersects(bounds1) ||
-                    player.Bounds.Intersects(bounds2))
+                invincibilityTimer -= deltaTime;
+            }
+
+            Rectangle boundaries = new Rectangle(
+                0,
+                70,
+                GraphicsDevice.Viewport.Width,
+                GraphicsDevice.Viewport.Height - 70);
+
+            foreach (Enemy enemy in enemies)
+            {
+                enemy.Update(
+                    player.Position,
+                    deltaTime,
+                    boundaries);
+
+                // Check for collisions with the player
+                if (!IsInvincible &&
+                    Lives > 0 &&
+                    player.Bounds.Intersects(enemy.Bounds))
                 {
                     Lives--;
                     invincibilityTimer = 2f;
@@ -68,41 +126,26 @@ namespace Bloom
             base.Update(gameTime);
         }
 
-        private void MoveBee(ref Vector2 position,
-            ref float speed, float deltaTime)
-        {
-            position.X += speed * deltaTime;
-
-            int maxX = GraphicsDevice.Viewport.Width - Size;
-
-            if (position.X <= 0 || position.X >= maxX)
-            {
-                position.X = MathHelper.Clamp(position.X, 0, maxX);
-                speed *= -1;
-            }
-        }
-
-        protected override void LoadContent()
-        {
-            spriteBatch = new SpriteBatch(GraphicsDevice);
-
-            texture = new Texture2D(GraphicsDevice, 1, 1);
-            texture.SetData(new[] { Color.White });
-
-            base.LoadContent();
-        }
-
         public override void Draw(GameTime gameTime)
         {
-            spriteBatch.Begin();
+            spriteBatch.Begin(
+                samplerState: SamplerState.PointClamp);
 
-            spriteBatch.Draw(texture,
-                new Rectangle((int)bee1.X, (int)bee1.Y, Size, Size),
-                Color.Gold);
+            foreach (Enemy enemy in enemies)
+            {
+                Texture2D enemyTexture = enemy.Type switch
+                {
+                    EnemyType.Bee => beeTexture,
+                    EnemyType.Wasp => waspTexture,
+                    EnemyType.Beetle => beetleTexture,
+                    _ => beeTexture
+                };
 
-            spriteBatch.Draw(texture,
-                new Rectangle((int)bee2.X, (int)bee2.Y, Size, Size),
-                Color.Gold);
+                spriteBatch.Draw(
+                    enemyTexture,
+                    enemy.Bounds,
+                    Color.White);
+            }
 
             spriteBatch.End();
 

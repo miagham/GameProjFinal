@@ -7,6 +7,7 @@ namespace Bloom
 {
     public class MenuManager
     {
+        private readonly SpriteFont titleFont;
         private readonly SpriteFont font;
         private readonly Texture2D pixel;
         private readonly Texture2D flower;
@@ -18,6 +19,7 @@ namespace Bloom
 
         public MenuManager(Game game)
         {
+            titleFont = game.Content.Load<SpriteFont>("TitleFont");
             font = game.Content.Load<SpriteFont>("GameFont");
             flower = game.Content.Load<Texture2D>("Flower");
             bunny = game.Content.Load<Texture2D>("Bunny");
@@ -86,49 +88,79 @@ namespace Bloom
                 SpriteEffects.None,
                 0f);
         }
+            private void DrawTitle(
+             SpriteBatch spriteBatch,
+               string text,
+               float y,
+               float scale)
+            {
+            Vector2 size = titleFont.MeasureString(text);
+            Vector2 origin = size / 2;
 
+            // Soft title shadow
+            spriteBatch.DrawString(
+                titleFont,
+                text,
+                new Vector2(642, y + 3),
+                brown * 0.25f,
+                0f,
+                origin,
+                scale,
+                SpriteEffects.None,
+                0f);
+
+            // Main title
+            spriteBatch.DrawString(
+                titleFont,
+                text,
+                new Vector2(640, y),
+                pink,
+                0f,
+                origin,
+                scale,
+                SpriteEffects.None,
+                0f);
+            }
         public void DrawMainMenu(
-            SpriteBatch spriteBatch,
-            GameTime gameTime,
-            int highScore)
+           SpriteBatch spriteBatch,
+           GameTime gameTime,
+           int highScore)
         {
             DrawPanel(spriteBatch);
 
-            float pulse = 3.5f + 0.15f *
+            float pulse = 1f + 0.04f *
                 (float)Math.Sin(
                     gameTime.TotalGameTime.TotalSeconds * 3);
 
-            DrawCenteredText(spriteBatch,
-                "Bloom", 215, pulse, pink);
+            DrawTitle(spriteBatch, "Bloom", 215, pulse);
 
             spriteBatch.Draw(
                 bunny,
-                new Rectangle(605, 260, 70, 85),
+                new Rectangle(600, 260, 80, 95),
                 Color.White);
 
             DrawCenteredText(spriteBatch,
                 "Collect flowers and avoid the bugs!",
-                375, 1.3f, brown);
+                390, 1f, brown);
 
             DrawCenteredText(spriteBatch,
                 $"High Score: {highScore}",
-                415, 1.3f, brown);
+                435, 1f, brown);
 
             DrawCenteredText(spriteBatch,
                 "Press ENTER to Play",
-                470, 1.5f, pink);
+                485, 1.2f, pink);
 
             DrawCenteredText(spriteBatch,
                 "WASD / Arrow Keys to Move | P to Pause",
-                525, 1f, brown);
+                530, 0.85f, brown);
         }
 
         public void DrawPaused(SpriteBatch spriteBatch)
         {
             DrawPanel(spriteBatch);
 
-            DrawCenteredText(spriteBatch,
-                "Paused", 230, 3f, pink);
+            DrawTitle(spriteBatch, "Paused", 230, 1f);
 
             DrawCenteredText(spriteBatch,
                 "Press P to Resume",
@@ -146,8 +178,7 @@ namespace Bloom
         {
             DrawPanel(spriteBatch);
 
-            DrawCenteredText(spriteBatch,
-                "Level Complete!", 225, 2.5f, pink);
+            DrawTitle(spriteBatch, "Level Complete!", 225, 0.75f); ;
 
             DrawCenteredText(spriteBatch,
                 $"Garden {level} Restored!",
@@ -176,8 +207,7 @@ namespace Bloom
                 ? "All three gardens have been restored!"
                 : "Better luck next time!";
 
-            DrawCenteredText(spriteBatch,
-                title, 220, 3f, pink);
+            DrawTitle(spriteBatch, title, 220, 0.9f);
 
             DrawCenteredText(spriteBatch,
                 message, 295, 1.2f, brown);

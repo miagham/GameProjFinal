@@ -138,6 +138,14 @@
 /processorParam:Version=3.8.5.1
 /build:Shield.png
 
+#begin TitleFont.spritefont
+/importer:FontDescriptionImporter
+/processor:FontDescriptionProcessor
+/processorParam:PremultiplyAlpha=True
+/processorParam:TextureFormat=Compressed
+/processorParam:Version=3.8.5.1
+/build:TitleFont.spritefont
+
 #begin Wasp.png
 /importer:TextureImporter
 /processor:TextureProcessor

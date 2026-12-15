@@ -262,6 +262,8 @@ namespace Bloom
 
             spriteBatch.End();
 
+            player.HasShield = flowerManager.HasShield;
+            player.IsInvincible = enemyManager.IsInvincible;
             base.Draw(gameTime);
 
             spriteBatch.Begin();

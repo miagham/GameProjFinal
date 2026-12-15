@@ -65,6 +65,13 @@
 /processorParam:Version=3.8.5.1
 /build:Clock.png
 
+#begin Damage.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:Damage.wav
+
 #begin File.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
@@ -86,6 +93,13 @@
 /processorParam:Version=3.8.5.1
 /build:Flower.png
 
+#begin GameOver.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:GameOver.wav
+
 #begin GardenBackground.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -98,6 +112,13 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.5.1
 /build:GardenBackground.png
+
+#begin GardenLoop.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:GardenLoop.wav
 
 #begin GoldenFlower.png
 /importer:TextureImporter
@@ -125,6 +146,27 @@
 /processorParam:Version=3.8.5.1
 /build:Heart.png
 
+#begin LevelClear.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:LevelClear.wav
+
+#begin PickFlower.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:PickFlower.wav
+
+#begin PickGold.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:PickGold.wav
+
 #begin Shield.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -138,6 +180,13 @@
 /processorParam:Version=3.8.5.1
 /build:Shield.png
 
+#begin ShieldOn.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:ShieldOn.wav
+
 #begin TitleFont.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
@@ -145,6 +194,13 @@
 /processorParam:TextureFormat=Compressed
 /processorParam:Version=3.8.5.1
 /build:TitleFont.spritefont
+
+#begin Victory.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:Victory.wav
 
 #begin Wasp.png
 /importer:TextureImporter

@@ -34,25 +34,35 @@ namespace Bloom
         public bool HasShield => ShieldTimer > 0;
 
         public FlowerManager(Game game, Player player)
-            : base(game)
+           : base(game)
         {
             this.player = player;
-            Reset();
         }
 
-        public void Reset()
+        public void Reset(Func<Rectangle, bool> isBlocked)
         {
             Score = 0;
-            LoadLevel(5);
+            LoadLevel(5, isBlocked);
         }
 
-        public void LoadLevel(int flowerCount)
+        public void LoadLevel(
+          int flowerCount,
+          Func<Rectangle, bool> isBlocked)
         {
             flowers.Clear();
             FlowersCollected = 0;
             ShieldTimer = 0;
 
             List<Rectangle> positions = GeneratePositions();
+
+            // Remove positions too close to enemies
+            positions.RemoveAll(position => isBlocked(position));
+
+            if (positions.Count < flowerCount + 2)
+            {
+                throw new InvalidOperationException(
+                    "Not enough safe collectible positions.");
+            }
 
             for (int i = 0; i < flowerCount; i++)
             {

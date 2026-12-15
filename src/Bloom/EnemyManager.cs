@@ -76,7 +76,23 @@ namespace Bloom
                     new BeetleMovement(200f)));
             }
         }
+        public bool IsSpawnBlocked(Rectangle position)
+        {
+            foreach (Enemy enemy in enemies)
+            {
+                Rectangle safeArea = enemy.Bounds;
 
+                // Leave extra space around each enemy
+                safeArea.Inflate(40, 40);
+
+                if (position.Intersects(safeArea))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
         protected override void LoadContent()
         {
             spriteBatch = new SpriteBatch(GraphicsDevice);

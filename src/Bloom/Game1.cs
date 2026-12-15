@@ -12,6 +12,7 @@ namespace Bloom
         private Texture2D background;
         private HUD hud;
         private MenuManager menuManager;
+        private AudioManager audioManager;
         private Player player;
         private FlowerManager flowerManager;
         private EnemyManager enemyManager;
@@ -64,6 +65,8 @@ namespace Bloom
 
             Components.Add(enemyManager);
 
+            flowerManager.Reset(enemyManager.IsSpawnBlocked);
+
             timeRemaining = levelManager.TimeLimit;
 
             base.Initialize();
@@ -76,6 +79,9 @@ namespace Bloom
 
             hud = new HUD(this);
             menuManager = new MenuManager(this);
+
+            audioManager = new AudioManager(this);
+            audioManager.PlayMusic();
 
             base.LoadContent();
         }
@@ -91,7 +97,10 @@ namespace Bloom
                 case GameState.MainMenu:
 
                     if (KeyPressed(keyboard, Keys.Enter))
+                    {
                         RestartGame();
+                        audioManager.PlayMusic();
+                    }
 
                     break;
 
@@ -100,29 +109,75 @@ namespace Bloom
                     if (KeyPressed(keyboard, Keys.P))
                     {
                         currentState = GameState.Paused;
+                        audioManager.PauseMusic();
                         break;
                     }
+
+                    // Store previous values to detect gameplay events
+                    int previousFlowers = flowerManager.FlowersCollected;
+                    int previousScore = flowerManager.Score;
+                    int previousLives = enemyManager.Lives;
+                    bool previousShield = flowerManager.HasShield;
 
                     timeRemaining -=
                         (float)gameTime.ElapsedGameTime.TotalSeconds;
 
                     base.Update(gameTime);
 
+                    // Collect regular flowers
+                    if (flowerManager.FlowersCollected > previousFlowers)
+                        audioManager.PlayFlower();
+
+                    // Collect golden flowers
+                    if (flowerManager.Score - previousScore >= 50)
+                        audioManager.PlayGoldenFlower();
+
+                    // Activate shield
+                    if (flowerManager.HasShield && !previousShield)
+                        audioManager.PlayShield();
+
+                    // Take damage
+                    if (enemyManager.Lives < previousLives)
+                        audioManager.PlayDamage();
+
                     CheckGameConditions();
+
+                    // Play sounds when entering a new game state
+                    if (currentState == GameState.LevelComplete)
+                    {
+                        audioManager.PauseMusic();
+                        audioManager.PlayLevelComplete();
+                    }
+                    else if (currentState == GameState.Won)
+                    {
+                        audioManager.StopMusic();
+                        audioManager.PlayVictory();
+                    }
+                    else if (currentState == GameState.Lost)
+                    {
+                        audioManager.StopMusic();
+                        audioManager.PlayGameOver();
+                    }
 
                     break;
 
                 case GameState.Paused:
 
                     if (KeyPressed(keyboard, Keys.P))
+                    {
                         currentState = GameState.Playing;
+                        audioManager.PlayMusic();
+                    }
 
                     break;
 
                 case GameState.LevelComplete:
 
                     if (KeyPressed(keyboard, Keys.Enter))
+                    {
                         StartNextLevel();
+                        audioManager.PlayMusic();
+                    }
 
                     break;
 
@@ -130,10 +185,15 @@ namespace Bloom
                 case GameState.Lost:
 
                     if (KeyPressed(keyboard, Keys.R))
+                    {
                         RestartGame();
-
-                    if (KeyPressed(keyboard, Keys.M))
+                        audioManager.PlayMusic();
+                    }
+                    else if (KeyPressed(keyboard, Keys.M))
+                    {
                         currentState = GameState.MainMenu;
+                        audioManager.PlayMusic();
+                    }
 
                     break;
             }
@@ -142,7 +202,6 @@ namespace Bloom
 
             previousKeyboard = keyboard;
         }
-
         private bool KeyPressed(
             KeyboardState keyboard, Keys key)
         {
@@ -171,17 +230,17 @@ namespace Bloom
                 }
             }
         }
-
         private void StartNextLevel()
         {
             levelManager.NextLevel();
 
             player.Reset();
 
-            flowerManager.LoadLevel(
-                levelManager.RequiredFlowers);
-
             enemyManager.LoadLevel();
+
+            flowerManager.LoadLevel(
+                levelManager.RequiredFlowers,
+                enemyManager.IsSpawnBlocked);
 
             timeRemaining = levelManager.TimeLimit;
 
@@ -191,9 +250,12 @@ namespace Bloom
         private void RestartGame()
         {
             levelManager.Reset();
+
             player.Reset();
-            flowerManager.Reset();
+
             enemyManager.Reset();
+
+            flowerManager.Reset(enemyManager.IsSpawnBlocked);
 
             timeRemaining = levelManager.TimeLimit;
 
@@ -247,7 +309,12 @@ namespace Bloom
                     break;
             }
         }
+        protected override void UnloadContent()
+        {
+            audioManager?.Dispose();
 
+            base.UnloadContent();
+        }
         protected override void Draw(GameTime gameTime)
         {
             GraphicsDevice.Clear(new Color(255, 240, 220));

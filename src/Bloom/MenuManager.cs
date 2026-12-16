@@ -140,7 +140,7 @@ namespace Bloom
                 Color.White);
 
             DrawCenteredText(spriteBatch,
-                "Collect flowers and avoid the bugs!",
+              "Collect flowers, avoid bugs and get home!",
                 390, 1f, brown);
 
             DrawCenteredText(spriteBatch,

@@ -13,10 +13,12 @@ namespace Bloom
         private HUD hud;
         private MenuManager menuManager;
         private AudioManager audioManager;
+        private Burrow burrow;
         private Player player;
         private FlowerManager flowerManager;
         private EnemyManager enemyManager;
         private LevelManager levelManager;
+        private ObstacleManager obstacleManager;
         private readonly HighScoreManager highScoreManager =
         new HighScoreManager();
 
@@ -65,7 +67,16 @@ namespace Bloom
 
             Components.Add(enemyManager);
 
-            flowerManager.Reset(enemyManager.IsSpawnBlocked);
+            obstacleManager = new ObstacleManager(this);
+            Components.Add(obstacleManager);
+            player.IsBlocked = obstacleManager.IsBlocked;
+
+            burrow = new Burrow(this);
+            Components.Add(burrow);
+
+            ResetBurrow();
+
+            flowerManager.Reset(IsCollectibleBlocked);
 
             timeRemaining = levelManager.TimeLimit;
 
@@ -208,20 +219,55 @@ namespace Bloom
             return keyboard.IsKeyDown(key) &&
                    previousKeyboard.IsKeyUp(key);
         }
+        private void ResetBurrow()
+        {
+            obstacleManager.LoadLevel(levelManager.CurrentLevel);
 
+            Rectangle safeArea = player.Bounds;
+            safeArea.Inflate(120, 120);
+
+            burrow.Reset(position =>
+                position.Intersects(safeArea) ||
+                enemyManager.IsSpawnBlocked(position) ||
+                obstacleManager.IsSpawnBlocked(position));
+        }
+
+        private bool IsCollectibleBlocked(Rectangle position)
+        {
+            Rectangle burrowArea = burrow.Bounds;
+            burrowArea.Inflate(30, 30);
+
+            return position.Intersects(burrowArea) ||
+                   enemyManager.IsSpawnBlocked(position) ||
+                   obstacleManager.IsSpawnBlocked(position);
+        }
         private void CheckGameConditions()
         {
+            // Lose if time or lives run out
             if (enemyManager.Lives <= 0 || timeRemaining <= 0)
             {
-                highScoreManager.UpdateHighScore(flowerManager.Score);
+                highScoreManager.UpdateHighScore(
+                    flowerManager.Score);
+
                 currentState = GameState.Lost;
+                return;
             }
-            else if (flowerManager.FlowersCollected >=
-                     levelManager.RequiredFlowers)
+
+            // Unlock the burrow after collecting all flowers
+            if (flowerManager.FlowersCollected >=
+                levelManager.RequiredFlowers)
+            {
+                burrow.Unlock();
+            }
+
+            // Complete the level only after entering the burrow
+            if (burrow.PlayerEntered(player.Bounds))
             {
                 if (levelManager.IsFinalLevel)
                 {
-                    highScoreManager.UpdateHighScore(flowerManager.Score);
+                    highScoreManager.UpdateHighScore(
+                        flowerManager.Score);
+
                     currentState = GameState.Won;
                 }
                 else
@@ -238,9 +284,11 @@ namespace Bloom
 
             enemyManager.LoadLevel();
 
+            ResetBurrow();
+
             flowerManager.LoadLevel(
                 levelManager.RequiredFlowers,
-                enemyManager.IsSpawnBlocked);
+                IsCollectibleBlocked);
 
             timeRemaining = levelManager.TimeLimit;
 
@@ -255,7 +303,9 @@ namespace Bloom
 
             enemyManager.Reset();
 
-            flowerManager.Reset(enemyManager.IsSpawnBlocked);
+            ResetBurrow();
+
+            flowerManager.Reset(IsCollectibleBlocked);
 
             timeRemaining = levelManager.TimeLimit;
 

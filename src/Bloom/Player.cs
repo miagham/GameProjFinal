@@ -24,6 +24,7 @@ namespace Bloom
 
         public bool HasShield { get; set; }
         public bool IsInvincible { get; set; }
+        public Func<Rectangle, bool> IsBlocked { get; set; }
 
         public Rectangle Bounds => new Rectangle(
             (int)Position.X,
@@ -109,7 +110,31 @@ namespace Bloom
                 animationTimer = 0f;
             }
 
-            Position += movement * Speed * deltaTime;
+            // Check horizontal and vertical movement separately
+            // so the bunny can slide along obstacles.
+            Vector2 distance = movement * Speed * deltaTime;
+
+            Vector2 nextX = new Vector2(
+                Position.X + distance.X, Position.Y);
+
+            Rectangle boundsX = new Rectangle(
+                (int)nextX.X, (int)nextX.Y, Size, Size);
+
+            if (IsBlocked == null || !IsBlocked(boundsX))
+            {
+                Position = nextX;
+            }
+
+            Vector2 nextY = new Vector2(
+                Position.X, Position.Y + distance.Y);
+
+            Rectangle boundsY = new Rectangle(
+                (int)nextY.X, (int)nextY.Y, Size, Size);
+
+            if (IsBlocked == null || !IsBlocked(boundsY))
+            {
+                Position = nextY;
+            }
 
             // Keep the bunny inside the garden
             Position = Vector2.Clamp(

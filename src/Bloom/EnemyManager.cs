@@ -157,10 +157,35 @@ namespace Bloom
                     _ => beeTexture
                 };
 
+                SpriteEffects direction = SpriteEffects.None;
+
+                // Flip bees and wasps horizontally
+                if (enemy.Type != EnemyType.Beetle &&
+                    enemy.FacingRight)
+                {
+                    direction = SpriteEffects.FlipHorizontally;
+                }
+
+                // Rotate around the center of the sprite
+                Vector2 origin = new Vector2(
+                    enemyTexture.Width / 2f,
+                    enemyTexture.Height / 2f);
+
+                Rectangle destination = new Rectangle(
+                    (int)enemy.Position.X + enemy.Size / 2,
+                    (int)enemy.Position.Y + enemy.Size / 2,
+                    enemy.Size,
+                    enemy.Size);
+
                 spriteBatch.Draw(
                     enemyTexture,
-                    enemy.Bounds,
-                    Color.White);
+                    destination,
+                    null,
+                    Color.White,
+                    enemy.Rotation,
+                    origin,
+                    direction,
+                    0f);
             }
 
             spriteBatch.End();

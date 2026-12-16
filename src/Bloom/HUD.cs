@@ -90,9 +90,33 @@ namespace Bloom
             DrawText(spriteBatch,
                 $"Score: {flowerManager.Score}", 680);
 
-            // High score
-            DrawText(spriteBatch,
-                $"Best: {highScoreManager.HighScore}", 890);
+            // Display the current objective or high score
+            if (flowerManager.FlowersCollected >=
+                levelManager.RequiredFlowers)
+            {
+                string message = "Find your way home!";
+
+                float scale = 0.95f;
+
+                float y = (70 - font.MeasureString(message).Y
+                    * scale) / 2;
+
+                spriteBatch.DrawString(
+                    font,
+                    message,
+                    new Vector2(875, y),
+                    new Color(185, 55, 110),
+                    0f,
+                    Vector2.Zero,
+                    scale,
+                    SpriteEffects.None,
+                    0f);
+            }
+            else
+            {
+                DrawText(spriteBatch,
+                    $"Best: {highScoreManager.HighScore}", 890);
+            }
 
             // Active shield
             if (flowerManager.HasShield)

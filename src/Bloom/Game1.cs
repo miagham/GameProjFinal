@@ -24,6 +24,14 @@ namespace Bloom
 
         private float timeRemaining;
         private KeyboardState previousKeyboard;
+        private bool settingsOpen = false;
+        private Texture2D gearTexture;
+        private MouseState previousMouse;
+
+        private readonly Rectangle gearButton =
+            new Rectangle(1215, 10, 50, 50);
+        private int selectedOption = 0;
+        private int draggingSlider = -1;
 
         private enum GameState
         {
@@ -85,7 +93,8 @@ namespace Bloom
         protected override void LoadContent()
         {
             spriteBatch = new SpriteBatch(GraphicsDevice);
-
+            gearTexture = Content.Load<Texture2D>("Gear");
+            IsMouseVisible = true;
             background = Content.Load<Texture2D>("GardenBackground");
 
             hud = new HUD(this);
@@ -99,6 +108,35 @@ namespace Bloom
         protected override void Update(GameTime gameTime)
         {
             KeyboardState keyboard = Keyboard.GetState();
+            // Open settings by clicking the gear icon.
+            MouseState mouse = Mouse.GetState();
+
+            bool clicked =
+                mouse.LeftButton == ButtonState.Pressed &&
+                previousMouse.LeftButton == ButtonState.Released;
+
+            previousMouse = mouse;
+
+            if (!settingsOpen &&
+                (currentState == GameState.MainMenu ||
+                 currentState == GameState.Playing ||
+                 currentState == GameState.Paused) &&
+                clicked &&
+                gearButton.Contains(mouse.Position))
+            {
+                settingsOpen = true;
+                selectedOption = 0;
+            }
+            if (settingsOpen)
+            {
+                UpdateSettingsMouse(mouse, clicked);
+
+                if (settingsOpen)
+                    UpdateSettings(keyboard);
+
+                previousKeyboard = keyboard;
+                return;
+            }
 
             if (keyboard.IsKeyDown(Keys.Escape))
                 Exit();
@@ -219,6 +257,140 @@ namespace Bloom
             return keyboard.IsKeyDown(key) &&
                    previousKeyboard.IsKeyUp(key);
         }
+        private void UpdateSettingsMouse(MouseState mouse, bool clicked)
+        {
+            AudioSettings settings = audioManager.Settings;
+
+            Rectangle musicBar = new Rectangle(437, 310, 406, 26);
+            Rectangle effectsBar = new Rectangle(437, 405, 406, 26);
+
+            Rectangle musicMute = new Rectangle(850, 308, 80, 32);
+            Rectangle effectsMute = new Rectangle(850, 403, 80, 32);
+            Rectangle closeButton = new Rectangle(560, 500, 160, 42);
+
+            if (clicked)
+            {
+                if (musicBar.Contains(mouse.Position))
+                {
+                    draggingSlider = 0;
+                    selectedOption = 0;
+                }
+                else if (effectsBar.Contains(mouse.Position))
+                {
+                    draggingSlider = 1;
+                    selectedOption = 1;
+                }
+                else if (musicMute.Contains(mouse.Position))
+                {
+                    settings.MusicMuted = !settings.MusicMuted;
+                    selectedOption = 0;
+                }
+                else if (effectsMute.Contains(mouse.Position))
+                {
+                    settings.EffectsMuted = !settings.EffectsMuted;
+                    selectedOption = 1;
+
+                    if (!settings.EffectsMuted)
+                        audioManager.PlayFlower();
+                }
+                else if (closeButton.Contains(mouse.Position))
+                {
+                    settings.Save();
+                    settingsOpen = false;
+                    draggingSlider = -1;
+                    return;
+                }
+            }
+
+            // Allow the player to click and drag either volume bar.
+            if (mouse.LeftButton == ButtonState.Pressed &&
+                draggingSlider != -1)
+            {
+                int volume = System.Math.Clamp(
+                    (mouse.X - 440) / 4, 0, 100);
+
+                if (draggingSlider == 0)
+                {
+                    settings.MusicVolume = volume;
+                    settings.MusicMuted = false;
+                }
+                else
+                {
+                    settings.EffectsVolume = volume;
+                    settings.EffectsMuted = false;
+                }
+            }
+
+            // Preview the effects volume when dragging ends.
+            if (mouse.LeftButton == ButtonState.Released)
+            {
+                if (draggingSlider == 1)
+                    audioManager.PlayFlower();
+
+                draggingSlider = -1;
+            }
+
+            audioManager.ApplySettings();
+        }
+        private void UpdateSettings(KeyboardState keyboard)
+        {
+            AudioSettings settings = audioManager.Settings;
+
+            // Switch between music and sound effects.
+            if (KeyPressed(keyboard, Keys.Up) ||
+                KeyPressed(keyboard, Keys.Down))
+            {
+                selectedOption = 1 - selectedOption;
+            }
+
+            int change = 0;
+
+            if (KeyPressed(keyboard, Keys.Left))
+                change = -5;
+
+            if (KeyPressed(keyboard, Keys.Right))
+                change = 5;
+
+            // Adjust volume in increments of five.
+            if (change != 0)
+            {
+                if (selectedOption == 0)
+                {
+                    settings.MusicVolume = System.Math.Clamp(
+                        settings.MusicVolume + change, 0, 100);
+
+                    settings.MusicMuted = false;
+                }
+                else
+                {
+                    settings.EffectsVolume = System.Math.Clamp(
+                        settings.EffectsVolume + change, 0, 100);
+
+                    settings.EffectsMuted = false;
+
+                    audioManager.PlayFlower();
+                }
+            }
+
+            // Toggle mute independently.
+            if (KeyPressed(keyboard, Keys.M))
+            {
+                if (selectedOption == 0)
+                    settings.MusicMuted = !settings.MusicMuted;
+                else
+                    settings.EffectsMuted = !settings.EffectsMuted;
+            }
+
+            audioManager.ApplySettings();
+
+            // Save preferences and return to the previous menu.
+            if (KeyPressed(keyboard, Keys.Enter) ||
+                KeyPressed(keyboard, Keys.Escape))
+            {
+                settings.Save();
+                settingsOpen = false;
+            }
+        }
         private void ResetBurrow()
         {
             obstacleManager.LoadLevel(levelManager.CurrentLevel);
@@ -314,8 +486,15 @@ namespace Bloom
 
         private void UpdateTitle()
         {
-            switch (currentState)
+            if (settingsOpen)
             {
+                menuManager.DrawSettings(
+                    spriteBatch,
+                    audioManager.Settings,
+                    selectedOption);
+            }
+            else switch (currentState)
+                {
                 case GameState.MainMenu:
                     Window.Title =
                         $"Bloom | High Score: {highScoreManager.HighScore} " +
@@ -394,9 +573,16 @@ namespace Bloom
                 highScoreManager,
                 timeRemaining);
 
-            // the game screen
-            switch (currentState)
+            // Display settings or the current game screen
+            if (settingsOpen)
             {
+                menuManager.DrawSettings(
+                    spriteBatch,
+                    audioManager.Settings,
+                    selectedOption);
+            }
+            else switch (currentState)
+                {
                 case GameState.MainMenu:
                     menuManager.DrawMainMenu(
                         spriteBatch,
@@ -431,7 +617,29 @@ namespace Bloom
                         highScoreManager.HighScore);
                     break;
             }
+            // Display the settings button on available screens.
+            if (!settingsOpen &&
+                (currentState == GameState.MainMenu ||
+                 currentState == GameState.Playing ||
+                 currentState == GameState.Paused))
+            {
+                MouseState mouse = Mouse.GetState();
 
+                bool hovering = gearButton.Contains(mouse.Position);
+
+                Rectangle destination = gearButton;
+
+                // Slightly enlarge the gear when hovered.
+                if (hovering)
+                {
+                    destination.Inflate(4, 4);
+                }
+
+                spriteBatch.Draw(
+                    gearTexture,
+                    destination,
+                    hovering ? Color.LightPink : Color.White);
+            }
             spriteBatch.End();
         }
     }

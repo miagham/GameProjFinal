@@ -16,14 +16,17 @@ namespace Bloom
         private readonly SoundEffect victory;
         private readonly SoundEffect gameOver;
 
+        public AudioSettings Settings { get; }
+
         public AudioManager(Game game)
         {
+            Settings = AudioSettings.Load();
+
             SoundEffect backgroundMusic =
                 game.Content.Load<SoundEffect>("GardenLoop");
 
             music = backgroundMusic.CreateInstance();
             music.IsLooped = true;
-            music.Volume = 0.20f;
 
             pickFlower = game.Content.Load<SoundEffect>("PickFlower");
             pickGold = game.Content.Load<SoundEffect>("PickGold");
@@ -32,6 +35,26 @@ namespace Bloom
             levelClear = game.Content.Load<SoundEffect>("LevelClear");
             victory = game.Content.Load<SoundEffect>("Victory");
             gameOver = game.Content.Load<SoundEffect>("GameOver");
+
+            ApplySettings();
+        }
+
+        // Updates music volume immediately.
+        public void ApplySettings()
+        {
+            music.Volume = Settings.MusicMuted
+                ? 0f
+                : Settings.MusicVolume / 100f;
+        }
+
+        // Controls all sound effect volumes independently.
+        private void PlayEffect(SoundEffect effect)
+        {
+            if (!Settings.EffectsMuted)
+            {
+                float volume = Settings.EffectsVolume / 100f;
+                effect.Play(volume, 0f, 0f);
+            }
         }
 
         public void PlayMusic()
@@ -55,37 +78,37 @@ namespace Bloom
 
         public void PlayFlower()
         {
-            pickFlower.Play(0.45f, 0f, 0f);
+            PlayEffect(pickFlower);
         }
 
         public void PlayGoldenFlower()
         {
-            pickGold.Play(0.50f, 0f, 0f);
+            PlayEffect(pickGold);
         }
 
         public void PlayShield()
         {
-            shieldOn.Play(0.50f, 0f, 0f);
+            PlayEffect(shieldOn);
         }
 
         public void PlayDamage()
         {
-            damage.Play(0.50f, 0f, 0f);
+            PlayEffect(damage);
         }
 
         public void PlayLevelComplete()
         {
-            levelClear.Play(0.55f, 0f, 0f);
+            PlayEffect(levelClear);
         }
 
         public void PlayVictory()
         {
-            victory.Play(0.60f, 0f, 0f);
+            PlayEffect(victory);
         }
 
         public void PlayGameOver()
         {
-            gameOver.Play(0.55f, 0f, 0f);
+            PlayEffect(gameOver);
         }
 
         public void Dispose()

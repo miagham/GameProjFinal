@@ -121,6 +121,130 @@ namespace Bloom
                 SpriteEffects.None,
                 0f);
             }
+        // Displays the audio settings menu.
+        public void DrawSettings(
+     SpriteBatch spriteBatch,
+     AudioSettings settings,
+     int selectedOption)
+        {
+            DrawPanel(spriteBatch);
+
+            DrawTitle(spriteBatch, "Settings", 215, 1f);
+
+            DrawVolumeBar(
+                spriteBatch,
+                "Music",
+                settings.MusicVolume,
+                settings.MusicMuted,
+                290,
+                selectedOption == 0);
+
+            DrawVolumeBar(
+                spriteBatch,
+                "Sound Effects",
+                settings.EffectsVolume,
+                settings.EffectsMuted,
+                385,
+                selectedOption == 1);
+
+            // Music mute button
+            DrawSettingsButton(
+                spriteBatch,
+                new Rectangle(850, 308, 80, 32),
+                settings.MusicMuted ? "Unmute" : "Mute");
+
+            // Sound effects mute button
+            DrawSettingsButton(
+                spriteBatch,
+                new Rectangle(850, 403, 80, 32),
+                settings.EffectsMuted ? "Unmute" : "Mute");
+
+            DrawCenteredText(spriteBatch,
+                "Click or drag the bars to adjust volume",
+                470, 1f, brown);
+
+            // Save and close button
+            DrawSettingsButton(
+                spriteBatch,
+                new Rectangle(560, 500, 160, 42),
+                "Save & Close");
+        }
+        private void DrawSettingsButton(
+           SpriteBatch spriteBatch,
+           Rectangle bounds,
+           string text)
+        {
+            var mouse = Microsoft.Xna.Framework.Input.Mouse.GetState();
+
+            bool hovering = bounds.Contains(mouse.Position);
+
+            Color buttonColor = hovering
+                ? new Color(255, 160, 185)
+                : new Color(255, 205, 215);
+
+            // Button border
+            spriteBatch.Draw(pixel, bounds, brown);
+
+            // Button background
+            Rectangle inside = bounds;
+            inside.Inflate(-2, -2);
+
+            spriteBatch.Draw(pixel, inside, buttonColor);
+
+            // Center the button text
+            Vector2 textSize = font.MeasureString(text);
+
+            spriteBatch.DrawString(
+                font,
+                text,
+                bounds.Center.ToVector2(),
+                brown,
+                0f,
+                textSize / 2,
+                1f,
+                SpriteEffects.None,
+                0f);
+        }
+        // Draws an individual volume bar.
+        private void DrawVolumeBar(
+            SpriteBatch spriteBatch,
+            string label,
+            int volume,
+            bool muted,
+            int y,
+            bool selected)
+        {
+            Color labelColor = selected ? pink : brown;
+
+            string displayValue = muted ? "Muted" : volume + "%";
+
+            string text = selected
+                ? "> " + label + "   " + displayValue + " <"
+                : label + "   " + displayValue;
+
+            DrawCenteredText(spriteBatch,
+                text, y, 1.2f, labelColor);
+
+            // Volume bar border
+            spriteBatch.Draw(pixel,
+                new Rectangle(437, y + 20, 406, 26),
+                selected ? pink : brown);
+
+            // Empty volume bar
+            spriteBatch.Draw(pixel,
+                new Rectangle(440, y + 23, 400, 20),
+                new Color(235, 215, 200));
+
+            // Filled volume bar
+            int fillWidth = muted ? 0 : volume * 4;
+
+            if (fillWidth > 0)
+            {
+                spriteBatch.Draw(pixel,
+                    new Rectangle(440, y + 23, fillWidth, 20),
+                    new Color(255, 145, 175));
+            }
+        }
         public void DrawMainMenu(
            SpriteBatch spriteBatch,
            GameTime gameTime,
@@ -152,7 +276,7 @@ namespace Bloom
                 485, 1.2f, pink);
 
             DrawCenteredText(spriteBatch,
-                "WASD / Arrow Keys to Move | P to Pause",
+               "WASD / Arrow Keys to Move | P to Pause",
                 530, 0.85f, brown);
         }
 
@@ -167,7 +291,7 @@ namespace Bloom
                 350, 1.5f, brown);
 
             DrawCenteredText(spriteBatch,
-                "Press ESC to Exit",
+              "Press ESC to Exit",
                 420, 1.2f, brown);
         }
 

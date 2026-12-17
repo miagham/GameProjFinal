@@ -34,7 +34,7 @@ I used DrawableGameComponent to allow each component
 to manage its own updates and drawing.
 
 ### Testing
-I checkedthat player movement, flower collection
+I checked that player movement, flower collection
 and scoring worked correctly. The Release build
 worked successfully.
 
@@ -57,6 +57,7 @@ worked successfully.
 During the Vertical Slice, I plan to implement additional
 levels, different enemy behaviors, randomized collectibles,
 power-ups, game menus and an on-screen user interface.
+
 ## Vertical Slice (VS)
 December 13, 2026
 
@@ -133,3 +134,29 @@ rebuilt the content successfully.
 For the final build, I plan to improve the visual
 presentation, add audio, refine gameplay, clean up
 the code and complete the final documentation.
+
+## Final Build (FB)
+
+December 13–17, 2026
+
+### What changed and why
+
+Collecting the last pink flower used to end a level immediately. I wanted the player to make one more decision while the clock was running. Now the last flower unlocks the burrow. The HUD tells the player to find their way home. A player can head straight there or risk another trip across the garden for the golden flower.
+
+I wanted the garden to feel open. I used two to six obstacles instead of building a tight maze. The burrow and pickups change positions. The game chooses the obstacles first, then the burrow, then the pickups. This lets each step avoid the objects already placed. The player gets a collision function from Game1 and doesn't need to know which texture represents a solid object. Bees and wasps now turn with their movement, and the beetle rotates as well.
+
+### Sound and controls
+
+The garden loop and separate effects give feedback for pickups, damage, level completion and end screens. I chose a clickable gear because it just makes the most sense. The panel has separate music and effects sliders, mute buttons and a Save & Close button. AudioSettings stores preferences locally.
+
+### Testing and fixes
+
+- I played through all three levels after adding obstacles and the burrow.
+- Clicking the seetings icon initially hid it without showing the panel. Draw still ran the regular menu switch. I added a separate settings drawing path and confirmed the panel appeared over the garden.
+- The settings panel displayed both channels muted. The release checks include reopening the game to verify the saved values.
+
+### Technical debt and open questions
+
+- MenuManager draws the sliders and Game1 repeats their coordinates for mouse input. Moving the buttons in only one place could break clicks. I would share a single set of rectangles.
+- EnemyManager still owns lives. A separate health component would make it easier to add hazards unrelated to enemies.
+- The pickup generator throws an exception if it runs out of safe positions. I would validate the available positions before adding denser layouts.
